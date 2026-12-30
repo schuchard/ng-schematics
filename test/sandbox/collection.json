@@ -1,0 +1,8 @@
+{
+  "schematics": {
+    "welcome": {
+      "description": "Add a welcome button to the sandbox application",
+      "factory": "./welcome.cjs"
+    }
+  }
+}

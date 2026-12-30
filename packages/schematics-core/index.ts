@@ -8,3 +8,4 @@ export * from './src/lint-fix';
 export * from './src/test-utils';
 
 export const prompt = prompts;
+export * from './src/ts-query';

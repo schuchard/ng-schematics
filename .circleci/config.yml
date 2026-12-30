@@ -1,15 +1,20 @@
+# Remove this job when the repository is disconnected from CircleCI.
+# GitHub Actions runs the full Angular and Node compatibility matrix.
 version: 2.1
 jobs:
   build:
     docker:
-      - image: 'circleci/node:current-browsers'
+      - image: node:24-bookworm
     steps:
-      - checkout
-      - restore_cache:
-          keys:
-          - v1-dependencies-{{ checksum "package.json" }}
-          # fallback to using the latest cache if no exact match is found
-          - v1-dependencies-
-      - run: yarn bootstrap
-      - run: yarn build
-      - run: yarn test:unit
+      - run:
+          name: Fetch the public commit over HTTPS
+          command: |
+            git init
+            git fetch --depth=1 https://github.com/schuchard/ng-schematics.git "$CIRCLE_SHA1"
+            git checkout --detach "$CIRCLE_SHA1"
+      - run: npm ci --ignore-scripts
+      - run: npm test
+workflows:
+  core:
+    jobs:
+      - build

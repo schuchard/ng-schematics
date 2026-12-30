@@ -1,7 +1,13 @@
-import { Tree, filter, noop, Rule, SchematicContext } from '@angular-devkit/schematics';
-import * as path from 'path';
+import {
+  type Tree,
+  filter,
+  noop,
+  type Rule,
+  type SchematicContext,
+} from '@angular-devkit/schematics';
+import * as path from 'node:path';
 import * as ts from 'typescript';
-import * as fs from 'fs';
+import * as fs from 'node:fs';
 
 /**
  * Don't add file at `path` if it already exists.
@@ -10,7 +16,7 @@ export function filterExistingPath(tree: Tree, filePath: string, context?: Schem
   return tree.exists(filePath)
     ? filter((schematicPath) => {
         const filename = path.basename(filePath);
-        const fileExists = schematicPath.endsWith(filename);
+        const fileExists = path.basename(schematicPath) === filename;
 
         if (fileExists && context) {
           context.logger.warn(`Not adding ${filename}. File exists at ${filePath}`);
@@ -22,7 +28,7 @@ export function filterExistingPath(tree: Tree, filePath: string, context?: Schem
 }
 
 /**
- * Return the matching nodes based on the predicate or all the nodes.
+ * Return the first matching node, or all visited nodes when none match.
  */
 export function findSourceNodes(
   sourceFile: ts.SourceFile,
@@ -46,9 +52,7 @@ export function findSourceNodes(
         break;
       }
 
-      if (node.getChildCount(sourceFile) >= 0) {
-        nodes.unshift(...node.getChildren());
-      }
+      nodes.unshift(...node.getChildren(sourceFile));
     }
   }
 
@@ -71,30 +75,22 @@ export function createOrUpdate(host: Tree, path: string, content: string) {
  */
 export function getAllFilePaths({
   nodePath = '.',
-  excludePath = (nodePath) =>
-    ['node_modules', 'dist', 'e2e'].some((dir) => nodePath.startsWith(dir)),
+  excludePath = (nodePath) => ['node_modules', 'dist', 'e2e'].includes(path.basename(nodePath)),
 }: {
   nodePath?: string;
   excludePath?: (nodePath: string) => boolean;
 }): string[] {
+  if (excludePath(nodePath)) return [];
+  let entries: fs.Dirent[];
   try {
-    if (excludePath(nodePath)) {
-      return [];
-    }
-
-    return fs.readdirSync(nodePath).reduce((acc: string[], val: string): string[] => {
-      const joinedPath = path.join(nodePath, val);
-
-      return acc.concat(
-        fs.statSync(joinedPath).isDirectory()
-          ? [...getAllFilePaths({ nodePath: joinedPath })]
-          : joinedPath
-      );
-    }, []);
-  } catch (err) {
-    if (err.code === 'ENOTDIR') {
-      return [];
-    }
+    entries = fs.readdirSync(nodePath, { withFileTypes: true });
+  } catch {
     return [];
   }
+
+  return entries.flatMap((entry) => {
+    const child = path.join(nodePath, entry.name);
+    if (entry.isDirectory()) return getAllFilePaths({ nodePath: child, excludePath });
+    return entry.isFile() && !excludePath(child) ? [child] : [];
+  });
 }

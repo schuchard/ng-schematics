@@ -1,57 +1,47 @@
 {
   "name": "@schuchard/schematics-core",
-  "version": "0.4.2",
-  "description": "Schematic Utilities",
-  "scripts": {
-    "build": "rm -rf dist && tsc",
-    "test:unit": "ava"
-  },
+  "version": "1.0.0",
+  "description": "Workspace, JSON, TypeScript and test utilities for Angular schematics",
   "keywords": [
+    "angular",
     "schematics",
-    "schematic utilities"
+    "devkit"
   ],
   "author": "Kevin Schuchard",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/schuchard/ng-schematics.git",
+    "directory": "packages/schematics-core"
+  },
+  "bugs": "https://github.com/schuchard/ng-schematics/issues",
+  "homepage": "https://github.com/schuchard/ng-schematics/tree/master/packages/schematics-core#readme",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || ^26.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build"
+  },
   "dependencies": {
-    "@angular-devkit/core": "8.3.20",
-    "@angular-devkit/schematics": "8.3.20",
-    "@phenomnomnominal/tsquery": "4.0.0",
-    "@schematics/angular": "8.3.20",
+    "@inquirer/search": "6.1.0",
+    "@phenomnomnominal/tsquery": "6.2.0",
     "fuzzy": "0.1.3",
-    "inquirer": "7.0.3",
-    "inquirer-autocomplete-prompt": "1.0.1",
-    "inquirer-fuzzy-path": "2.2.0",
-    "lodash": "4.17.21",
-    "rxjs": "6.4.0",
-    "strip-json-comments": "3.0.1",
-    "typescript": "~3.7.2"
+    "lodash": "4.18.1"
+  },
+  "peerDependencies": {
+    "@angular-devkit/core": "^21.0.0 || ^22.0.0",
+    "@angular-devkit/schematics": "^21.0.0 || ^22.0.0",
+    "@schematics/angular": "^21.0.0 || ^22.0.0",
+    "rxjs": "^7.8.2",
+    "typescript": ">=5.9 <6.1"
   },
   "files": [
     "dist"
   ],
   "main": "./dist/index.js",
-  "typings": "./dist/index.d.ts",
-  "ava": {
-    "files": [
-      "src/**/*.spec.ts"
-    ],
-    "compileEnhancements": false,
-    "extensions": [
-      "ts"
-    ],
-    "require": [
-      "ts-node/register"
-    ]
-  },
+  "types": "./dist/index.d.ts",
   "publishConfig": {
     "access": "public"
-  },
-  "devDependencies": {
-    "@types/inquirer": "6.5.0"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/schuchard/ng-schematics/tree/master/packages/schematics-core",
-    "directory": "packages/@schuchard/schematics-core"
   }
 }

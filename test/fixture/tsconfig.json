@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "module": "NodeNext",
+    "target": "ES2022",
+    "strict": true,
+    "types": ["node"],
+    "rootDir": "."
+  },
+  "files": ["consumer.ts"]
+}

@@ -22,6 +22,6 @@ export function astQuery({
   source: Buffer | null;
   queries: IDecoratorQueries[];
 }) {
-  const ast = tsquery.ast((source && source.toString()) || '');
+  const ast = tsquery.ast(source?.toString() || '');
   return queries.filter((q) => tsquery(ast, q.query).length).map((q) => q.type);
 }

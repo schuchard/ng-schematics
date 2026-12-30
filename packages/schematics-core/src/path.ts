@@ -1,4 +1,10 @@
-import { Path, dirname as dirName, normalize, basename, PathFragment } from '@angular-devkit/core';
+import {
+  type Path,
+  dirname as dirName,
+  normalize,
+  basename,
+  type PathFragment,
+} from '@angular-devkit/core';
 
 export interface Location {
   dirname: string;

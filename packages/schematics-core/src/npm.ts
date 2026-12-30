@@ -1,5 +1,3 @@
-import { get } from 'http';
-
 export interface NodePackage {
   name: string;
   version: string;
@@ -16,32 +14,19 @@ export enum NodeDependencyType {
   Optional = 'optionalDependencies',
 }
 
-/**
- * Attempt to retrieve the latest package version from NPM
- * Return an optional "latest" version in case of error
- * @param packageName
- */
-export function getLatestNodeVersion(packageName: string): Promise<NodePackage> {
-  const DEFAULT_VERSION = 'latest';
-
-  return new Promise((resolve) => {
-    return get(`http://registry.npmjs.org/${packageName}`, (res) => {
-      let rawData = '';
-      res.on('data', (chunk) => (rawData += chunk));
-      res.on('end', () => {
-        try {
-          const response = JSON.parse(rawData);
-          const version = (response && response['dist-tags']) || {};
-
-          resolve(buildPackage(packageName, version.latest));
-        } catch (e) {
-          resolve(buildPackage(packageName));
-        }
-      });
-    }).on('error', () => resolve(buildPackage(packageName)));
-  });
-
-  function buildPackage(name: string, version: string = DEFAULT_VERSION): NodePackage {
-    return { name, version };
+// Preserve the original fallback so callers can still add dependencies offline.
+export async function getLatestNodeVersion(name: string): Promise<NodePackage> {
+  const fallback = { name, version: 'latest' };
+  try {
+    const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}/latest`, {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return fallback;
+    const data = (await response.json()) as { version?: unknown };
+    return typeof data.version === 'string' && data.version
+      ? { name, version: data.version }
+      : fallback;
+  } catch {
+    return fallback;
   }
 }
