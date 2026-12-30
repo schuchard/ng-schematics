@@ -15,6 +15,6 @@
 - Export decorator queries from the package root. Preserve the 0.4.2 root exports.
 - Use DevKit for JSON with comments and trailing commas. Keep strict object parsing separate.
 - Preserve similarly named files during filtering. Use HTTPS, a timeout and an offline fallback for registry lookups.
-- Replace the Angular 8 sandboxes, Lerna, Yarn and CircleCI with a locked npm workspace and packed consumer tests in GitHub Actions.
+- Replace the Angular 8 sandboxes, Lerna and Yarn with a locked npm workspace and packed consumer tests in GitHub Actions. Keep a single Node 24 test job while CircleCI remains connected.
 
 No release changes to big-app or tailwindcss-schematic.

@@ -1,0 +1,15 @@
+# Remove this job when the repository is disconnected from CircleCI.
+# GitHub Actions runs the full Angular and Node compatibility matrix.
+version: 2.1
+jobs:
+  build:
+    docker:
+      - image: node:24-bookworm
+    steps:
+      - checkout
+      - run: npm ci --ignore-scripts
+      - run: npm test
+workflows:
+  core:
+    jobs:
+      - build
