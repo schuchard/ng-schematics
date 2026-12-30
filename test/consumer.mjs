@@ -3,17 +3,11 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { versionsFor } from './versions.mjs';
 
 const [, , major, archive] = process.argv;
-const versions = {
-  21: ['21.2.28', '21.2.34', '5.9.3'],
-  22: ['22.3.4', '22.3.2', '6.0.3'],
-};
-assert.ok(
-  Object.hasOwn(versions, major) && archive,
-  'Usage: npm run test:consumer -- 21|22 package.tgz'
-);
-const [angular, devkit, typescript] = versions[major];
+assert.ok(archive, 'Usage: npm run test:consumer -- 21|22 package.tgz');
+const { angular, devkit, typescript } = versionsFor(major);
 const cwd = mkdtempSync(resolve(tmpdir(), 'schematics-consumer-'));
 console.log({ cwd, angular, devkit, typescript, node: process.version });
 const run = (cmd, args) => execFileSync(cmd, args, { cwd, stdio: 'inherit' });

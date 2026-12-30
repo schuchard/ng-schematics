@@ -23,7 +23,13 @@ tar -tzf "$archive"
 shasum -a 512 "$archive"
 npm run test:consumer -- 21 "$archive"
 npm run test:consumer -- 22 "$archive"
+npm run test:sandbox -- 21 "$archive"
+npm run test:sandbox -- 22 "$archive"
 ```
+
+Run both [CLI sandboxes](README.md#angular-cli-sandbox) on Node 24 with npm 11 and Chrome. These runs exercise a consumer schematic in a real application. They do not run the archived Angular 8 generators.
+
+The sandbox uses normal npm peer resolution and checks the installed tree with `npm ls`. The separate consumer test enforces strict peer resolution. Angular 22's optional WebAssembly parser has a peer conflict under strict resolution. Angular 21's generated project overrides dependencies of its CLI and build tools to fix audit findings. These overrides apply only to that temporary application. Review them when updating the CLI. Both sandboxes fail on high or critical audit findings.
 
 Use the same archive on Node 22 and 24 for both Angular versions. On Node 26 run only the Angular 22 consumer. Use the minimum patch levels in the root README. Expect only package metadata, README, license, compiled JavaScript and declarations. Check that the compiler and schematics resolve to the host modules. The legacy defaultProject test can emit a DevKit warning. Review all audit findings.
 

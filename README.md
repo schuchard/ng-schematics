@@ -9,7 +9,7 @@
 | 21 | 22 (from 22.22.3), 24 (from 24.15.0) | 5.9 | 7.8.2 |
 | 22 | 22 (from 22.22.3), 24 (from 24.15.0), 26 | 6.0 | 7.8.2 |
 
-We test one patch set for each row. See [the consumer test](test/consumer.mjs) for exact pins. Use matching Angular DevKit and schematic versions. We review support when [Angular](https://angular.dev/reference/versions) or [Node.js](https://nodejs.org/en/about/previous-releases) ends support. We do not maintain a second release line for older compilers.
+We test one patch set for each row. See [the test versions](test/versions.mjs) for exact pins. Use matching Angular DevKit and schematic versions. We review support when [Angular](https://angular.dev/reference/versions) or [Node.js](https://nodejs.org/en/about/previous-releases) ends support. We do not maintain a second release line for older compilers.
 
 ## Local checks
 
@@ -25,6 +25,19 @@ npm run test:consumer -- 22 ./schuchard-schematics-core-1.0.0.tgz
 ```
 
 The packed consumer checks need npm registry access. Each installs in a temporary directory, compiles a schematic consumer, generates a project, runs a local collection, compiles its component with Angular and reruns the tests.
+
+## Angular CLI sandbox
+
+After packing core, run either command on Node 24 with npm 11 and Google Chrome. Set `CHROME_BIN` to a Chromium executable if Chrome is not in its standard location.
+
+```sh
+npm run test:sandbox -- 21 ./schuchard-schematics-core-1.0.0.tgz
+npm run test:sandbox -- 22 ./schuchard-schematics-core-1.0.0.tgz --keep
+```
+
+Each run creates an app on disk with `ng new`, installs the archive and runs the [welcome schematic](test/sandbox/welcome.cjs) with `ng generate`. It checks the workspace prefix and template, runs a production build and the app tests, then opens the production files in headless Chrome. The test clicks **Welcome back** and checks that Angular updates the heading without browser errors.
+
+The script prints the project directory. Use `--keep` to inspect a successful run or run `npm start` from that directory. Failed runs also keep their files. Each run uses a new temporary directory.
 
 ## Legacy packages
 

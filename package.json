@@ -10,7 +10,8 @@
     "test": "npm run build && npm run test:unit && npm run test:integration",
     "test:unit": "node --test test/unit/*.test.cjs",
     "test:integration": "node --test test/integration/*.test.cjs",
-    "test:consumer": "node test/consumer.mjs"
+    "test:consumer": "node test/consumer.mjs",
+    "test:sandbox": "node test/sandbox.mjs"
   },
   "devDependencies": {
     "@angular-devkit/core": "22.3.2",
@@ -19,6 +20,7 @@
     "@schematics/angular": "22.3.2",
     "@types/lodash": "4.17.28",
     "@types/node": "22.20.8",
+    "playwright-core": "1.66.1",
     "rxjs": "7.8.2",
     "typescript": "6.0.3"
   }

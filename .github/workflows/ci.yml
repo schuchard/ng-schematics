@@ -32,3 +32,6 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm pack -w @schuchard/schematics-core
       - run: npm run test:consumer -- ${{ matrix.angular }} schuchard-schematics-core-*.tgz
+      - name: Generate, build and test an Angular app in Chrome
+        if: matrix.node == 24
+        run: npm run test:sandbox -- ${{ matrix.angular }} schuchard-schematics-core-*.tgz
