@@ -1,9 +1,13 @@
-import { Tree, SchematicsException, SchematicContext, Rule } from '@angular-devkit/schematics';
-import { parseJsonAst, JsonParseMode, JsonObject } from '@angular-devkit/core';
-import { PkgJson, NodeDependencyType, getLatestNodeVersion, NodePackage } from './npm';
-import * as stripJsonComments from 'strip-json-comments';
+import {
+  type Tree,
+  SchematicsException,
+  type SchematicContext,
+  type Rule,
+} from '@angular-devkit/schematics';
+import type { JsonObject } from '@angular-devkit/core';
+import { PkgJson, type NodeDependencyType, getLatestNodeVersion, type NodePackage } from './npm';
 import { isArray, mergeWith } from 'lodash';
-import { of, Observable } from 'rxjs';
+import { of, type Observable } from 'rxjs';
 import { concatMap, map } from 'rxjs/operators';
 
 export interface PackageJsonDep {
@@ -14,7 +18,7 @@ export interface PackageJsonDep {
 /**
  * Serialize JSON.
  */
-export function serializeJson(json: any): string {
+export function serializeJson(json: unknown): string {
   return `${JSON.stringify(json, null, 2)}\n`;
 }
 
@@ -22,32 +26,29 @@ export function parseJsonAtPath(tree: Tree, path: string): JsonObject {
   const buffer = tree.read(path);
 
   if (buffer === null) {
-    throw new SchematicsException(`Could not JSON at ${path}`);
+    throw new SchematicsException(`Could not read JSON at ${path}`);
   }
 
   const content = buffer.toString();
 
-  const json = parseJsonAst(content, JsonParseMode.Strict);
+  const json = JSON.parse(content);
 
-  if (json.kind != 'object') {
+  if (json === null || typeof json !== 'object' || Array.isArray(json)) {
     throw new SchematicsException('Invalid json. Was expecting an object');
   }
 
-  return json.value;
+  return json;
 }
 
 /**
  * Read a JSON file.
  */
 export function readJsonInTree<T = any>(host: Tree, path: string): T {
-  if (!host.exists(path)) {
-    throw new Error(`Cannot find ${path}`);
-  }
-  const contents = stripJsonComments(host.read(path)!.toString('utf-8'));
+  if (!host.exists(path)) throw new Error(`Cannot find ${path}`);
   try {
-    return JSON.parse(contents);
-  } catch (e) {
-    throw new Error(`Cannot parse ${path}: ${e.message}`);
+    return host.readJson(path) as T;
+  } catch (cause) {
+    throw new Error(`Cannot parse ${path}: ${String(cause)}`, { cause });
   }
 }
 
@@ -55,7 +56,7 @@ export function readJsonInTree<T = any>(host: Tree, path: string): T {
  * This method is specifically for updating JSON in a Tree
  * @param path Path of JSON file in the Tree
  * @param callback Manipulation of the JSON data
- * @returns A rule which updates a JSON file file in a Tree
+ * @returns A rule which updates a JSON file in a Tree
  */
 export function updateJsonInTree<T = any, O = T>(
   path: string,
@@ -107,22 +108,28 @@ export function mergeJsonTree(
 /**
  * Update the package.json with a mergeObject that defines the differences.
  */
-export function mergePackageJson(tree: Tree, mergeObject: JsonObject, path = PkgJson.Path): Tree {
+export function mergePackageJson(
+  tree: Tree,
+  mergeObject: JsonObject,
+  path: string = PkgJson.Path
+): Tree {
   return mergeJsonTree(tree, path, parseJsonAtPath(tree, path), mergeObject);
 }
 
 /**
- * Add a package json dependency (dev, devDep) setting version as the from npm.
+ * Resolve missing versions from npm. Emit the tree after each merge.
  */
 export function addPackageJsonDep(
   tree: Tree,
   type: NodeDependencyType,
   deps: PackageJsonDep[],
-  path = PkgJson.Path,
+  path: string = PkgJson.Path,
   context?: SchematicContext
 ): Observable<Tree> {
   return of(...deps).pipe(
-    concatMap((pkg) => (pkg.version ? of(pkg) : getLatestNodeVersion(pkg.name))),
+    concatMap((pkg) =>
+      pkg.version ? of({ name: pkg.name, version: pkg.version }) : getLatestNodeVersion(pkg.name)
+    ),
     map((packageFromRegistry: NodePackage) => {
       const { name, version } = packageFromRegistry;
       if (context) {

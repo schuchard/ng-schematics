@@ -1,0 +1,10 @@
+{
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "javascript": { "formatter": { "quoteStyle": "single", "trailingCommas": "es5" } },
+  "overrides": [
+    {
+      "includes": ["packages/schematics-core/src/**/*.ts"],
+      "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
+    }
+  ]
+}

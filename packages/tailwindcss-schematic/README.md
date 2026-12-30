@@ -1,5 +1,13 @@
 # Angular Tailwind CSS Schematic
 
+## Migration
+
+This Angular 8 generator is unmaintained. It installs a custom webpack builder, PurgeCSS and older Tailwind configuration. For current Angular projects use [Angular's Tailwind guide](https://angular.dev/guide/tailwind) and `ng add tailwindcss`.
+
+For existing projects, first compare the build and serve targets with a fresh application of the same Angular version. Preserve unrelated webpack changes. Migrate Tailwind configuration and styles, then remove obsolete builder and PurgeCSS entries only after the production build and a visual check pass.
+
+## Historical documentation for Angular 8
+
 A schematic that makes it easy to use Tailwind CSS with Angular projects. Tailwind CSS provides low-level utility classes that let you build completely custom designs without ever leaving your HTML.
 
 [![npm](https://img.shields.io/npm/v/tailwindcss-schematic.svg)](https://www.npmjs.com/package/tailwindcss-schematic)

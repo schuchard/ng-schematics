@@ -1,7 +1,8 @@
-import * as inquirer from 'inquirer';
-import { SchematicContext } from '@angular-devkit/schematics';
+import { readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import type { SchematicContext } from '@angular-devkit/schematics';
+import * as fuzzy from 'fuzzy';
 
-inquirer.registerPrompt('fileSystemSearch', require('inquirer-fuzzy-path'));
 export interface IQueryFileSystem {
   isDir: boolean;
   dir: string;
@@ -9,8 +10,7 @@ export interface IQueryFileSystem {
   path: string;
 }
 
-// lists entire filesystem
-export function queryFileSystem({
+export async function queryFileSystem({
   context,
   defaultSearch = '',
   rootPath = 'src',
@@ -18,59 +18,32 @@ export function queryFileSystem({
   context: SchematicContext;
   defaultSearch?: string;
   rootPath?: string;
-}) {
-  // https://github.com/adelsz/inquirer-fuzzy-path
-  return inquirer
-    .prompt([
-      {
-        type: 'fileSystemSearch',
-        name: 'path',
-        excludePath: (nodePath: string) => nodePath.startsWith('node_modules'),
-        // excludePath :: (String) -> Bool
-        // excludePath to exclude some paths from the file-system scan
-        itemType: 'any',
-        // itemType :: 'any' | 'directory' | 'file'
-        // specify the type of nodes to display
-        // default value: 'any'
-        // example: itemType: 'file' - hides directories from the item list
-        rootPath,
-        // rootPath :: String
-        // Root search directory
-        message: 'Select a target directory or spec file:',
-        default: defaultSearch,
-        suggestOnly: false,
-        // suggestOnly :: Bool
-        // Restrict prompt answer to available choices or use them as suggestions
-        depthLimit: 50,
-        // depthLimit :: integer >= 0
-        // Limit the depth of sub-folders to scan
-        // Defaults to infinite depth if undefined
-      },
-    ])
-    .then(
-      ({ path }: { path: string }): IQueryFileSystem => {
-        if (!path) {
-          context.logger.error('Must select a directory or file');
-          throw new Error();
-        }
-
-        if (path.endsWith('.spec.ts')) {
-          console.log(`file selected ${path}`);
-        } else {
-          console.log(`directory selected ${path}`);
-        }
-
-        return {
-          path,
-          // anything other than a spec file will be considered a directory
-          isDir: !path.endsWith('.spec.ts'),
-          isSpec: path.endsWith('.spec.ts'),
-          // drop the file name to get just the directory: src/app/app.component.spec.ts > src/app
-          dir: path
-            .split('/')
-            .slice(0, -1)
-            .join('/'),
-        };
-      }
-    );
+}): Promise<IQueryFileSystem> {
+  const { default: search } = await import('@inquirer/search');
+  const choices: string[] = [];
+  function visit(dir: string) {
+    choices.push(dir);
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) visit(path);
+      else if (entry.isFile()) choices.push(path);
+    }
+  }
+  visit(rootPath);
+  const path = await search<string>({
+    message: 'Select a target directory or spec file:',
+    initialValue: defaultSearch,
+    source: (term = '') => {
+      const matches = fuzzy.simpleFilter(term, choices);
+      // Show exact substrings before fuzzy matches in parent directories.
+      return matches.sort((a, b) => Number(b.includes(term)) - Number(a.includes(term)));
+    },
+  });
+  if (!path) {
+    context.logger.error('Must select a directory or file');
+    throw new Error('No selection');
+  }
+  const isSpec = path.endsWith('.spec.ts');
+  return { path, isSpec, isDir: !isSpec, dir: dirname(path) };
 }

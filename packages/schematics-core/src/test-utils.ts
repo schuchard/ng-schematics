@@ -1,50 +1,50 @@
-import { SchematicTestRunner, UnitTestTree } from '@angular-devkit/schematics/testing';
-import { JsonObject } from '@angular-devkit/core';
+import { dirname, resolve } from 'node:path';
+import { SchematicTestRunner, type UnitTestTree } from '@angular-devkit/schematics/testing';
+import type { JsonObject } from '@angular-devkit/core';
+
+const manifest = require.resolve('@schematics/angular/package.json');
+const { version, schematics } = require(manifest);
+
+function angularRunner() {
+  return new SchematicTestRunner('@schematics/angular', resolve(dirname(manifest), schematics));
+}
 
 export async function getWorkspaceTree(opt?: {
   appName?: string;
-  workspaceOptions?: Record<string, any>;
-  appOptions?: Record<string, any>;
+  workspaceOptions?: Record<string, unknown>;
+  appOptions?: Record<string, unknown>;
 }): Promise<UnitTestTree> {
-  const ngRunner = new SchematicTestRunner('@schematics/angular', '');
-
-  const workspaceOptions = {
+  const runner = angularRunner();
+  const workspace = await runner.runSchematic('workspace', {
     name: 'workspace',
     newProjectRoot: 'projects',
-    version: '8.0.0',
-    defaultProject: opt?.appName || 'bar',
+    version,
     ...opt?.workspaceOptions,
-  };
-
-  const appOptions = {
-    name: opt?.appName || 'bar',
-    inlineTemplate: false,
-    routing: false,
-    skipTests: false,
-    skipPackageJson: false,
-    ...opt?.appOptions,
-  };
-
-  let appTree = await ngRunner.runSchematicAsync('workspace', workspaceOptions).toPromise();
-  appTree = await ngRunner.runSchematicAsync('application', appOptions, appTree).toPromise();
-
-  return appTree;
+  });
+  return runner.runSchematic(
+    'application',
+    {
+      name: opt?.appName || 'bar',
+      inlineTemplate: false,
+      routing: false,
+      skipTests: false,
+      skipPackageJson: false,
+      ...opt?.appOptions,
+    },
+    workspace
+  );
 }
 
 export async function getApplicationTree(opt?: {
-  appOptions?: Record<string, any>;
+  appOptions?: Record<string, unknown>;
   command?: string;
 }): Promise<UnitTestTree> {
-  const schematicRunner = new SchematicTestRunner('@schematics/angular', '');
-  const defaultOptions = {
+  return angularRunner().runSchematic(opt?.command || 'ng-new', {
     name: 'foo',
     directory: 'bar',
-    version: '6.0.0',
+    version,
     ...opt?.appOptions,
-  };
-  return await schematicRunner
-    .runSchematicAsync(opt?.command || 'ng-new', defaultOptions)
-    .toPromise();
+  });
 }
 
 export async function runSchematic(opt?: {
@@ -54,16 +54,13 @@ export async function runSchematic(opt?: {
   tree?: UnitTestTree;
   collectionPath?: string;
 }): Promise<UnitTestTree> {
-  const schematicRunner = new SchematicTestRunner(
-    name,
-    require.resolve(opt?.collectionPath || '../collection.json')
+  const runner = new SchematicTestRunner(
+    opt?.name || 'consumer',
+    resolve(opt?.collectionPath || 'collection.json')
   );
-
-  return await schematicRunner
-    .runSchematicAsync(
-      opt?.command || 'ng-add',
-      opt?.schematicOptions,
-      opt?.tree || (await getWorkspaceTree())
-    )
-    .toPromise();
+  return runner.runSchematic(
+    opt?.command || 'ng-add',
+    opt?.schematicOptions,
+    opt?.tree || (await getWorkspaceTree())
+  );
 }

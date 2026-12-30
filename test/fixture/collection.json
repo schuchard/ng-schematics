@@ -1,0 +1,5 @@
+{
+  "schematics": {
+    "ng-add": { "description": "Update a project", "factory": "./update.cjs" }
+  }
+}

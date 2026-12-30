@@ -1,55 +1,25 @@
 {
   "name": "@schuchard/ng-schematics",
-  "version": "0.1.0",
-  "description": "Schematic collection",
   "private": true,
-  "scripts": {
-    "bootstrap": "yarn && lerna bootstrap",
-    "l": "lerna",
-    "build": "lerna run build",
-    "test": "yarn build && lerna run test --stream",
-    "test:unit": "lerna run test:unit --stream",
-    "clean": "lerna run clean",
-    "publish": "yarn build && lerna publish"
-  },
-  "keywords": [
-    "schematics"
-  ],
-  "workspaces": [
-    "packages/*"
-  ],
   "license": "MIT",
+  "packageManager": "npm@11.21.3",
+  "workspaces": ["packages/schematics-core"],
+  "scripts": {
+    "build": "npm run build -w @schuchard/schematics-core",
+    "lint": "biome lint --error-on-warnings packages/schematics-core/index.ts packages/schematics-core/src test",
+    "test": "npm run build && npm run test:unit && npm run test:integration",
+    "test:unit": "node --test test/unit/*.test.cjs",
+    "test:integration": "node --test test/integration/*.test.cjs",
+    "test:consumer": "node test/consumer.mjs"
+  },
   "devDependencies": {
-    "@types/inquirer": "6.5.0",
-    "@types/jasmine": "^3.5.0",
-    "@types/lodash": "4.14.149",
-    "@types/node": "^12.12.14",
-    "ava": "2.4.0",
-    "husky": "3.1.0",
-    "jasmine": "^3.5.0",
-    "lerna": "^3.19.0",
-    "lint-staged": "9.5.0",
-    "prettier": "~1.19.1",
-    "ts-node": "8.5.4"
-  },
-  "husky": {
-    "hooks": {
-      "pre-commit": "lint-staged"
-    }
-  },
-  "lint-staged": {
-    "*.{js,json,md,ts}": [
-      "prettier --write",
-      "git add"
-    ]
-  },
-  "prettier": {
-    "printWidth": 100,
-    "tabWidth": 2,
-    "semi": true,
-    "singleQuote": true,
-    "trailingComma": "es5",
-    "bracketSpacing": true,
-    "arrowParens": "always"
+    "@angular-devkit/core": "22.3.2",
+    "@angular-devkit/schematics": "22.3.2",
+    "@biomejs/biome": "2.6.12",
+    "@schematics/angular": "22.3.2",
+    "@types/lodash": "4.17.28",
+    "@types/node": "22.20.8",
+    "rxjs": "7.8.2",
+    "typescript": "6.0.3"
   }
 }

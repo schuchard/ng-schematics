@@ -1,5 +1,22 @@
 # Angular Big App Schematic
 
+## Migration
+
+This Angular 8 generator is unmaintained. It assumes NgModules, an app module and old routing defaults. Keep existing generated code and update it with Angular's upgrade guide. For new projects use the CLI.
+
+```sh
+ng new workspace --no-create-application
+cd workspace
+ng generate application app-one
+ng generate application app-two
+ng generate library lib-one
+ng generate component feature/card --project app-one
+```
+
+Repeat the component command in a script for large test projects. If a test specifically needs NgModules, create the application with `--no-standalone` and generate modules explicitly.
+
+## Historical documentation for Angular 8
+
 A schematic like `ng new` but with easy module and component generation built in allowing you to scaffold out an angular workspace with any number of modules and component.
 
 [![npm](https://img.shields.io/npm/v/big-app.svg)](https://www.npmjs.com/package/big-app)

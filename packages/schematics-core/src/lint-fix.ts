@@ -1,6 +1,6 @@
-import { Rule } from '@angular-devkit/schematics';
-import { applyLintFix as originalApplyLintFix } from '@schematics/angular/utility/lint-fix';
+import { noop, type Rule } from '@angular-devkit/schematics';
 
-export function applyLintFix(path = '/'): Rule {
-  return originalApplyLintFix(path);
+/** @deprecated Angular removed TSLint. Run the consumer's lint command after generation. */
+export function applyLintFix(_path = '/'): Rule {
+  return noop();
 }

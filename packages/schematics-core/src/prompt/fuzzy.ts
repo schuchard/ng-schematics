@@ -1,6 +1,5 @@
-import * as inquirer from 'inquirer';
+import { stripVTControlCharacters } from 'node:util';
 import * as fuzzy from 'fuzzy';
-import stripAnsi from 'strip-ansi';
 
 export type InquirerSearchSource = (previousAnswers: any, input: string) => Promise<any>;
 export interface IFuzzySearch {
@@ -13,8 +12,6 @@ export interface IMapAstQuery extends IFuzzySearch {
   isMatch: boolean;
 }
 
-inquirer.registerPrompt('autocomplete', require('inquirer-autocomplete-prompt'));
-
 export function autoCompleteDecoratorFiles(choices: IMapAstQuery[]): Promise<IMapAstQuery> {
   return autoCompletePrompt<IMapAstQuery>(fuzzySearch({ choices }), {
     message: 'Select a Component, Pipe, Directive, or Service',
@@ -22,47 +19,37 @@ export function autoCompleteDecoratorFiles(choices: IMapAstQuery[]): Promise<IMa
 }
 
 export function fuzzySearch({ choices }: { choices: IFuzzySearch[] }) {
-  return async (input: string) => {
-    input = input || '';
-
-    const results = await fuzzy
-      .filter(input, choices, {
-        extract: (el) => el.displayString, // displayed during autocomplete selection
+  return async (input: string, term?: string) =>
+    fuzzy
+      .filter(term ?? input ?? '', choices, {
+        extract: (choice) => choice.displayString,
       })
-      .map(function({ original, string }: fuzzy.FilterResult<IFuzzySearch>) {
-        return {
-          value: original, // entire object
-          name: stripAnsi(string),
-          short: stripAnsi(string),
-        };
+      .map(({ original, string }) => {
+        const name = stripVTControlCharacters(string);
+        return { value: original, name, short: name };
       });
-
-    return results || [];
-  };
 }
 
-export function autoCompletePrompt<T extends Record<string, any>>(
+export async function autoCompletePrompt<T extends Record<string, any>>(
   source: InquirerSearchSource,
   {
-    message, // prompt for selection
-    key = 'result', // selection will be under this key
+    message,
     pageSize = 5,
-    suggestOnly = false, // force a selection from available choices
-  }: { message: string; key?: string; pageSize?: number; suggestOnly?: boolean }
-) {
-  return inquirer
-    .prompt<T>([
-      {
-        type: 'autocomplete',
-        name: key,
-        suggestOnly,
-        message,
-        source,
-        pageSize,
-      },
-    ])
-    .then((answers: T) => {
-      console.log('autoCompletePrompt: ', JSON.stringify(answers, null, 2));
-      return answers[key];
-    });
+    suggestOnly = false,
+  }: {
+    message: string;
+    key?: string;
+    pageSize?: number;
+    suggestOnly?: boolean;
+  }
+): Promise<any> {
+  const { default: search } = await import('@inquirer/search');
+  return search<T>({
+    message,
+    pageSize,
+    source: async (term = '') => {
+      const choices = await source({}, term);
+      return suggestOnly && term ? [term, ...choices] : choices;
+    },
+  });
 }

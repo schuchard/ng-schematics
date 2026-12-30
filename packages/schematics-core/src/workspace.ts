@@ -1,7 +1,6 @@
-import { Tree, SchematicContext, Rule } from '@angular-devkit/schematics';
-import { virtualFs, workspaces } from '@angular-devkit/core';
+import type { Tree, SchematicContext, Rule } from '@angular-devkit/schematics';
+import { workspaces } from '@angular-devkit/core';
 import { parsePath } from './path';
-import { WorkspaceDefinition } from '@angular-devkit/core/src/workspace';
 import { serializeJson, readJsonInTree } from './json';
 
 export interface ProjectOptions {
@@ -49,7 +48,7 @@ function createHost(tree: Tree): workspaces.WorkspaceHost {
         throw new Error('File not found.');
       }
 
-      return virtualFs.fileBufferToString(data);
+      return data.toString('utf8');
     },
     async writeFile(path: string, data: string): Promise<void> {
       return tree.overwrite(path, data);
@@ -66,13 +65,18 @@ function createHost(tree: Tree): workspaces.WorkspaceHost {
 
 export function getWorkspacePath(host: Tree) {
   const possibleFiles = ['/workspace.json', '/angular.json', '/.angular.json'];
-  return possibleFiles.filter((path) => host.exists(path))[0];
+  const file = possibleFiles.find((path) => host.exists(path));
+  if (!file) throw new Error('Cannot find workspace config (angular.json)');
+  return file;
 }
 
-export async function getWorkspace(tree: Tree, path = '/'): Promise<WorkspaceDefinition> {
+export async function getWorkspace(
+  tree: Tree,
+  path = getWorkspacePath(tree)
+): Promise<workspaces.WorkspaceDefinition> {
   const host = createHost(tree);
 
-  const { workspace } = await workspaces.readWorkspace(path, host);
+  const { workspace } = await workspaces.readWorkspace(path, host, workspaces.WorkspaceFormat.JSON);
 
   return workspace;
 }
@@ -80,12 +84,15 @@ export async function getWorkspace(tree: Tree, path = '/'): Promise<WorkspaceDef
 export async function determineProject(tree: Tree, projectName?: string): Promise<ProjectOptions> {
   const ws = await getWorkspace(tree);
 
-  const name: string = projectName || (ws.extensions.defaultProject as string);
-  const project = ws.projects.get(name);
+  const defaultName = ws.extensions.defaultProject;
+  const name =
+    projectName ||
+    (typeof defaultName === 'string' && defaultName) ||
+    (ws.projects.size === 1 && [...ws.projects.keys()][0]);
+  if (!name) throw new Error('Specify a project name when the workspace has no single project');
 
-  if (!name || project === undefined) {
-    throw new Error('No project found in workspace');
-  }
+  const project = ws.projects.get(name);
+  if (!project) throw new Error(`Cannot find project '${name}'`);
 
   return {
     projectName: name,
