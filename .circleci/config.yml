@@ -6,7 +6,12 @@ jobs:
     docker:
       - image: node:24-bookworm
     steps:
-      - checkout
+      - run:
+          name: Fetch the public commit over HTTPS
+          command: |
+            git init
+            git fetch --depth=1 https://github.com/schuchard/ng-schematics.git "$CIRCLE_SHA1"
+            git checkout --detach "$CIRCLE_SHA1"
       - run: npm ci --ignore-scripts
       - run: npm test
 workflows:
